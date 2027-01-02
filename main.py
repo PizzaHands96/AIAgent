@@ -5,6 +5,7 @@ import argparse
 from prompts import system_prompt
 from call_function import available_functions, call_function
 import json
+import sys
 
 def main():
     print("Hello from aiagent!")
@@ -24,32 +25,36 @@ def main():
 # Store conversation ==============================================================
     messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": args.user_prompt},]
 # Store AI response ==============================================================
-    response = client.chat.completions.create(
-        model = "openrouter/free",
-        messages = messages,
-        tools = available_functions
-    )
+    for _ in range(20):
+
+        response = client.chat.completions.create(
+            model = "openrouter/free",
+            messages = messages,
+            tools = available_functions
+        )
 # Print results =============================
-    message = response.choices[0].message
+        message = response.choices[0].message
+        messages.append(message)
 
-    if response.usage is None:
-        raise RuntimeError("Usage property not found")
-    if args.verbose:
-        print(f"User prompt: {args.user_prompt}")
-        print(f"Prompt tokens: {response.usage.prompt_tokens}")
-        print(f"Response tokens: {response.usage.completion_tokens}")
+        if response.usage is None:
+            raise RuntimeError("Usage property not found")
+        if args.verbose:
+            print(f"User prompt: {args.user_prompt}")
+            print(f"Prompt tokens: {response.usage.prompt_tokens}")
+            print(f"Response tokens: {response.usage.completion_tokens}")
 
-    if message.tool_calls:
-        for tool_call in message.tool_calls:
-            result_message = call_function(tool_call, args.verbose)
-            if not result_message["content"]:
-                raise Exception("result message has no content")
-            if args.verbose:
-                print(f"-> {result_message['content']}")
+        if message.tool_calls:
+            for tool_call in message.tool_calls:
+                result_message = call_function(tool_call, args.verbose)
+                if args.verbose:
+                    print(f"-> {result_message['content']}")
+                messages.append(result_message)
+        else:
+            print(response.choices[0].message.content)
+            return
 
-            #print(f"Calling function: {tool_call.function.name}({function_args})")
-    if not message.tool_calls:
-        print(response.choices[0].message.content)
+    sys.exit("Error: Took too long to find solution")
+
 #==============================================
 
 

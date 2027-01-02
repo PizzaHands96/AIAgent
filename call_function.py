@@ -37,8 +37,9 @@ def call_function(tool_call, verbose: bool = False) -> dict:
     function_args["working_directory"] = "./calculator"
 
     result = function_map[function_name](**function_args)
+    output = result if result else "(no output)"
     return {
         "role": "tool",
         "tool_call_id": tool_call.id,
-        "content": result,
+        "content": output,
     }
